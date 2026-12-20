@@ -1,6 +1,6 @@
 """Performance metrics.
 
-Roadmap step 4: Sharpe, max drawdown, CAGR, turnover.
+Sharpe ratio, max drawdown, CAGR and turnover of a backtest.
 """
 
 from __future__ import annotations
@@ -94,11 +94,82 @@ def max_drawdown(equity: pd.Series) -> float:
     return float(drawdown.min())
 
 
-def cagr(equity: pd.Series) -> float:
-    """Compound annual growth rate of an equity curve. TODO"""
-    raise NotImplementedError
+def cagr(equity: pd.Series, periods_per_year: int = TRADING_DAYS) -> float:
+    """Compound annual growth rate of an equity curve.
+
+    The constant yearly return that would turn the first value into the last.
+
+    Formula::
+
+        years = (number of points - 1) / periods_per_year
+        CAGR  = (equity_end / equity_start) ** (1 / years) - 1
+
+    Example: 100 -> 121 over 2 years (505 daily points) gives 1.21 ** 0.5 - 1 = 10%.
+
+    Args:
+        equity: portfolio value over time, one point per bar.
+        periods_per_year: 252 for daily bars, 52 for weekly, 12 for monthly.
+
+    Returns:
+        The annual growth rate as a fraction (0.10 = 10% per year), or NaN when
+        there are fewer than two points (no time has passed).
+
+    Raises:
+        ValueError: if the equity curve has a value <= 0, where compounding
+            is not defined.
+    """
+    e = pd.Series(equity, dtype=float).dropna()
+    if len(e) < 2:
+        return float("nan")
+    if (e <= 0).any():
+        raise ValueError("equity must be strictly positive to compute a CAGR")
+
+    # n points span n - 1 periods (bars), e.g. 253 daily closes = 252 returns = 1 year.
+    # We count bars, not calendar dates, to stay consistent with sharpe_ratio.
+    years = (len(e) - 1) / periods_per_year
+
+    # Only the start and the end matter: the path in between does not.
+    total_growth = e.iloc[-1] / e.iloc[0]
+
+    # Geometric (compounded) mean, not arithmetic: +50% then -50% is a loss.
+    return float(total_growth ** (1.0 / years) - 1.0)
 
 
-def turnover(positions: pd.DataFrame) -> float:
-    """Average daily turnover of a positions/weights frame. TODO"""
-    raise NotImplementedError
+def turnover(positions: pd.DataFrame | pd.Series) -> float:
+    """Average turnover per period of a weights frame (one column per asset).
+
+    Turnover measures how much of the portfolio is traded each period.
+
+    Formula::
+
+        turnover_t = sum over assets i of |w_i,t - w_i,t-1|
+        turnover   = mean over t of turnover_t
+
+    Example: going from 100% in A to 100% in B sells 1.0 and buys 1.0, so the
+    turnover of that day is 2.0 (200%).
+
+    Args:
+        positions: portfolio weights (fraction of equity in each asset), with
+            dates as rows and assets as columns. A Series is a single asset.
+
+    Returns:
+        The average turnover per period, or NaN for an empty input.
+    """
+    w = pd.DataFrame(positions, dtype=float)
+    if w.empty:
+        return float("nan")
+
+    # A missing weight means "no position in that asset".
+    w = w.fillna(0.0)
+
+    # Change in weight from one period to the next.
+    changes = w.diff()
+
+    # The portfolio starts in cash (all weights 0), so on the first day the change
+    # is the first weights themselves. Buying the first positions costs fees too.
+    changes.iloc[0] = w.iloc[0]
+
+    # Absolute value: a sell costs as much as a buy. We sum buys and sells
+    # (two-way turnover); some desks report half of this (one-way).
+    per_period = changes.abs().sum(axis=1)
+    return float(per_period.mean())
