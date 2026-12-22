@@ -23,14 +23,36 @@ import pandas as pd
 from mini_quant import metrics
 from mini_quant.backtest import BacktestConfig
 from mini_quant.data import load_prices
-from mini_quant.factors import factor_regression, grid_metadata, iter_strategy_grid
+from mini_quant.factors import (
+    factor_regression,
+    grid_metadata,
+    information_coefficient,
+    iter_strategy_grid,
+    rebalance_monthly,
+    to_weights,
+    volatility_target,
+)
 from mini_quant.factors.library import WARMUP_DAYS
 from mini_quant.fast import run_many, run_weights
 from mini_quant.microstructure import (
+    GlostenMilgromParams,
+    MarketMakingParams,
+    NewsFlow,
     compare_market_makers,
+    informed_half_spread,
     signature_plot,
+    simulate_glosten_milgrom,
+    simulate_news_flow,
     simulate_zero_intelligence,
     spread_distribution,
+)
+from mini_quant.ml import (
+    RidgeRegression,
+    gradient_boosting,
+    leakage_report,
+    make_panel,
+    permutation_importance,
+    walk_forward_predict,
 )
 from mini_quant.options import black_implied_vol, calibrate_heston, implied_forward
 from mini_quant.options.heston import heston_implied_vol
@@ -189,6 +211,108 @@ def zoo_study() -> dict:
         "families": families,
         "equity_chosen": thin((1 + returns[chosen]).cumprod()),
         "equity_benchmark": thin((1 + benchmark).cumprod()),
+    }
+
+
+def ml_study() -> dict:
+    """Does machine learning find what the 292 simple strategies did not?"""
+    prices = load_prices(UNIVERSE, START, END)
+    ex = excess_prices(prices)
+    panel = make_panel(prices, horizon=21)
+    models = {"ridge": RidgeRegression, "boosting": gradient_boosting}
+
+    # 1. The same two models scored with three cross-validations, plus a boosting with no
+    #    restraint, the kind that a "let the machine decide" approach would use.
+    big = {"max_depth": None, "max_leaf_nodes": 63, "min_samples_leaf": 20, "max_iter": 200}
+    candidates = models | {"big_boosting": lambda: gradient_boosting(**big)}
+    leakage = {name: vars(leakage_report(panel, make)) for name, make in candidates.items()}
+    # The control: prices without any predictability. Whatever is found there is the leak.
+    noise = np.random.default_rng(0).normal(0, 0.012, prices.shape)
+    fake = pd.DataFrame(100 * np.exp(noise.cumsum(axis=0)), prices.index, prices.columns)
+    leakage_noise = vars(leakage_report(make_panel(fake), candidates["big_boosting"]))
+
+    # 2. Walk-forward signals, packaged in the same ways as the strategy zoo.
+    weights, signals, importance = {}, {}, {}
+    for name, make in models.items():
+        wf = walk_forward_predict(panel, make)
+        ic = information_coefficient(wf.signal, prices, horizon=21)
+        signals[name] = {"ic": ic.mean, "ic_t": ic.t_stat, "n_models": len(wf.models)}
+        # Importance on the dates after the training window of the last model but two.
+        k = len(wf.models) - 3
+        rows = np.flatnonzero(panel.labelled & (panel.dates >= wf.refits["refit"].iloc[k]))
+        drops = permutation_importance(panel, wf.models[k], rows)
+        importance[name] = {f: round(float(v), 4) for f, v in drops.items()}
+        for scheme in ("rank", "quantile"):
+            for long_short in (True, False):
+                raw = to_weights(wf.signal, scheme, long_short)
+                for vol_target in (False, True):
+                    w = volatility_target(raw, prices) if vol_target else raw
+                    side, tag = "ls" if long_short else "lo", "vt" if vol_target else "raw"
+                    weights[f"{name}|{scheme}|{side}|{tag}"] = rebalance_monthly(w)
+        first = wf.signal.first_valid_index()
+    # The first full month after the first prediction.
+    start = first + pd.Timedelta(days=32)
+    ml = run_many(ex, weights, COSTS, rebalance="on_change").loc[start:]
+    zoo = run_many(ex, iter_strategy_grid(prices), COSTS, rebalance="on_change").loc[start:]
+    zoo = zoo.loc[:, zoo.std() > 0]
+    everything = pd.concat([zoo, ml], axis=1)
+    equal = pd.DataFrame(1.0 / len(UNIVERSE), index=prices.index, columns=prices.columns)
+    benchmark = run_weights(ex, equal, COSTS).returns.loc[start:]
+
+    sharpe = annual_sharpe(ml)
+    best = sharpe.idxmax()
+    # The ML variants are new attempts, so they are added to the 292 older ones.
+    lenient = deflate_best_trial(everything)
+    bar = lenient.expected_max_sharpe_per_period
+    market = ex.pct_change()[["SPY", "TLT", "GLD", "DBC"]].reindex(ml.index)
+    reg = factor_regression(ml[best], market)
+    return {
+        "period": [str(ml.index[0].date()), str(ml.index[-1].date())],
+        "n_trials": everything.shape[1],
+        "leakage": leakage,
+        "leakage_noise": leakage_noise,
+        "signals": signals,
+        "importance": importance,
+        "variants": {k: round(float(v), 3) for k, v in sharpe.items()},
+        "best": best,
+        "best_sharpe": float(sharpe[best]),
+        "benchmark_sharpe": metrics.sharpe_ratio(benchmark),
+        "zoo_median_sharpe": float(annual_sharpe(zoo).median()),
+        "zoo_best_sharpe": float(annual_sharpe(zoo).max()),
+        "luck_bar": bar * ANNUAL,
+        "best_ml_dsr": probabilistic_sharpe_ratio(ml[best], bar),
+        "spa_vs_benchmark": spa_test(ml, benchmark, n_boot=1000, rng=0).p_value,
+        "best_alpha": reg.alpha,
+        "best_alpha_t": reg.alpha_t,
+        "equity_best": thin((1 + ml[best]).cumprod()),
+        "equity_benchmark": thin((1 + benchmark).cumprod()),
+    }
+
+
+def news_study() -> dict:
+    """What do better informed traders cost to a market maker, and to everyone else?"""
+    p = MarketMakingParams(dt=0.001)
+    curve = []
+    for rate in (0, 10, 20, 30, 40, 60, 80, 100):
+        news = NewsFlow(rate, 2.0)
+        row: dict[str, float] = {"rate": rate}
+        for label, aware in (("aware", True), ("naive", False)):
+            r = simulate_news_flow(p, news, aware, n_paths=5000, rng=np.random.default_rng(0))
+            row |= {f"{label}_mean": float(r.pnl.mean()), f"{label}_std": float(r.pnl.std())}
+            row[f"{label}_markout"] = r.markout
+        row["half_spread"] = informed_half_spread(p.k, p.arrival_rate, news)
+        curve.append({k: round(float(v), 3) for k, v in row.items()})
+    gm = simulate_glosten_milgrom(GlostenMilgromParams(), 80, 5000, np.random.default_rng(0))
+    up = np.flatnonzero(gm.value == 101.0)[0]
+    return {
+        "jump": 2.0,
+        "curve": curve,
+        "glosten_milgrom": {
+            "bid": [round(float(v), 3) for v in gm.bid[up]],
+            "ask": [round(float(v), 3) for v in gm.ask[up]],
+            "value": 101.0,
+            "mean_spread": [round(float(v), 4) for v in gm.spread.mean(axis=0)],
+        },
     }
 
 
@@ -407,6 +531,8 @@ def micro_study() -> dict:
 
 STUDIES: dict[str, Callable[[], dict]] = {
     "zoo": zoo_study,
+    "ml": ml_study,
+    "news": news_study,
     "allocation": allocation_study,
     "risk": risk_study,
     "options": options_study,

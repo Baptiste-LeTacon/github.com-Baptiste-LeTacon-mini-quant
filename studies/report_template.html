@@ -42,7 +42,7 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--pink)}
 @media(max-width:600px){table{font-size:13px}th,td{padding:9px 4px}}
 </style></head><body>
 <header><div class="in">
-<nav class="scroll"><a href="#hasard">Le hasard</a><a href="#portefeuille">Portefeuille</a><a href="#risque">Risque</a><a href="#options">Options</a><a href="#marche">Market making</a><a href="#limites">Méthode et limites</a></nav>
+<nav class="scroll"><a href="#hasard">Le hasard</a><a href="#ia">Machine learning</a><a href="#portefeuille">Portefeuille</a><a href="#risque">Risque</a><a href="#options">Options</a><a href="#marche">Market making</a><a href="#limites">Méthode et limites</a></nav>
 <h1>292 stratégies testées, aucune ne résiste à l'examen</h1>
 <div class="two"><div>
 <p>Chaque point est une stratégie de trading sur 30 ETF, frais compris. À droite, celles qui brillaient <b>avant 2018</b>. En haut, celles qui ont tenu <b>après</b>.</p>
@@ -57,7 +57,7 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--pink)}
 <section id="hasard"><div class="in two"><div>
 <h2>Le hasard suffit à fabriquer un génie</h2>
 <p>Voici des stratégies qui jouent à pile ou face pendant dix ans. Leur vrai Sharpe est zéro. Augmente leur nombre et regarde la meilleure.</p>
-<label for="n">Nombre de stratégies essayées : <b id="nv"></b></label><input type="range" id="n" min="0" max="8" value="6">
+<label for="n">Nombre de stratégies essayées : <b id="nv"></b></label><input type="range" id="n" min="0" max="8" value="6" aria-describedby="lucktext">
 <div class="row"><button id="again">Relancer le hasard</button></div>
 <p id="lucktext"></p>
 <p>Le <b>Deflated Sharpe Ratio</b> compare une stratégie à ce champion du hasard, et non à zéro. C'est l'examen que nos 292 stratégies ont passé.</p>
@@ -68,6 +68,19 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--pink)}
 <div id="chosen"></div></div><div>
 <div class="key"><span><i style="background:var(--rose)"></i>Gagnante choisie avant 2018</span><span><i style="background:var(--blue)"></i>30 ETF à parts égales</span></div>
 <svg id="equity" role="img" aria-label="Croissance de 1 au-dessus du monétaire"></svg></div></div></section>
+
+<section id="ia"><div class="in two"><div>
+<h2>Mal évaluée, une IA trouve du talent dans le bruit</h2>
+<p id="leaktext"></p>
+<p>L'erreur est classique : tirer au hasard les données de test. La veille et le lendemain de chaque jour testé se retrouvent alors dans l'apprentissage, et <b>le modèle n'a qu'à s'en souvenir</b>. Il faut le tester sur des périodes entières qu'il n'a pas vues.</p></div><div>
+<div class="key"><span><i style="background:var(--rose)"></i>Test tiré au hasard (triche)</span><span><i style="background:var(--blue)"></i>Test par périodes, avec purge (honnête)</span></div>
+<svg id="leak" role="img" aria-label="Score de prédiction selon la méthode de test"></svg></div></div></section>
+
+<section><div class="in two"><div>
+<h2>L'IA prédit un peu, mais ne bat pas un panier simple à risque égal</h2>
+<p id="mltext"></p><div class="figs" id="mlfigs"></div></div><div>
+<div class="key"><span><i style="background:var(--rose)"></i>Meilleure version de l'IA</span><span><i style="background:var(--blue)"></i>30 ETF à parts égales</span></div>
+<svg id="mleq" role="img" aria-label="Croissance de 1 pour la meilleure stratégie de machine learning"></svg></div></div></section>
 
 <section id="portefeuille"><div class="in two"><div>
 <h2>Les allocations savantes ne battent pas nettement les parts égales</h2>
@@ -95,14 +108,22 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--pink)}
 <div class="key"><span><i style="background:var(--rose)"></i>Avellaneda-Stoikov</span><span><i style="background:var(--blue)"></i>Teneur de marché naïf</span></div>
 <svg id="mm" role="img" aria-label="Distribution des gains des deux teneurs de marché"></svg></div></div></section>
 
+<section id="informes"><div class="in two"><div>
+<h2>Face à des traders mieux informés, il faut élargir ses prix</h2>
+<p id="newstext"></p>
+<p>C'est l'une des raisons d'être de l'écart entre prix d'achat et prix de vente : <b>tout le monde paie pour ceux qui en savent plus</b>.</p></div><div>
+<div class="key"><span><i style="background:var(--rose)"></i>Il en tient compte</span><span><i style="background:var(--blue)"></i>Il les ignore</span></div>
+<svg id="news" role="img" aria-label="Gain moyen selon la fréquence des nouvelles"></svg></div></div></section>
+
 <section id="limites"><div class="in"><h2>Méthode et limites</h2><ul>
 <li><b>Règles fixées d'avance.</b> Univers, frais (1 pb de commission et 2 pb de glissement), date de coupure et tests ont été choisis avant de voir les résultats. Les 292 variantes sont toutes comptées.</li>
+<li><b>Le machine learning est venu après.</b> Cette étude a été ajoutée une fois les premiers résultats connus, sur les mêmes données. Ses 16 variantes s'ajoutent donc aux 292 essais dans les tests.</li>
 <li><b>Une correction après coup.</b> Dans l'étude des portefeuilles, les parts égales n'étaient jamais rééquilibrées. Ce défaut a été corrigé après la première exécution. Les conclusions n'ont pas changé.</li>
 <li><b>Sharpe au-dessus du monétaire.</b> Les rendements sont mesurés au-delà des bons du Trésor américain à 3 mois.</li>
 <li><b>Biais de sélection.</b> Les 30 ETF existent encore aujourd'hui et ont été choisis en le sachant. Les vrais résultats seraient plutôt moins bons.</li>
 <li><b>Absence de preuve.</b> Ne pas passer les tests ne prouve pas qu'une stratégie est nulle. Cela dit que ces données ne permettent pas de la distinguer de la chance.</li>
 <li><b>Options.</b> SPY verse des dividendes et ses options sont américaines : les volatilités calculées avec des formules européennes sont approchées.</li>
-<li><b>Market making.</b> Simulation du modèle, sans frais, sans latence et sans adversaires mieux informés. Le niveau des gains n'est pas réaliste, seule la comparaison compte.</li></ul>
+<li><b>Market making.</b> Simulation du modèle, sans frais ni concurrence entre teneurs de marché. Le niveau des gains n'est pas réaliste, seule la comparaison compte.</li></ul>
 <p>Données : Yahoo Finance. Rien ici n'est un conseil d'investissement.</p>
 <details><summary>Résultats des tests en tableau</summary><div class="scroll"><table id="tests"></table></div></details></div></section>
 <div id="tip"></div>
@@ -192,5 +213,21 @@ onDraw(()=>{const e=MI.edges,m=e.slice(1).map((v,i)=>(v+e[i])/2),n=20000,f=frame
  f.s.innerHTML=f.h+`<text x="${f.L}" y="10">Part des séances</text>`+ar(MS.hist,C.b)+ar(MI.hist,C.r);hover(f,m.filter(v=>v>=-10&&v<=130),i=>{const k=m.findIndex(v=>v>=-10)+i;return`Gain de ${e[k]} à ${e[k+1]}<br>Avellaneda-Stoikov : ${pc(MI.hist[k]/n)}<br>Naïf : ${pc(MS.hist[k]/n)}`})});
 
 $('tests').innerHTML='<tr><th>Test<th>Toute la période<th>Avant 2018</tr>'+[['Essais',s=>s.n_trials],['Essais indépendants (estimation)',s=>nf(s.effective_trials,0)],['Significatives une par une (5 %)',s=>s.naive_significant],['Après Benjamini-Hochberg',s=>s.bh_significant],['Après Holm',s=>s.holm_significant],['Meilleur Sharpe',s=>nf(s.best_sharpe)],['Barre du hasard (essais indépendants)',s=>nf(s.luck_bar)],['Barre du hasard (292 essais)',s=>nf(s.luck_bar_strict)],['Deflated Sharpe',s=>pc(s.dsr)],['Deflated Sharpe (292 essais)',s=>pc(s.dsr_strict)],['Probabilité de surapprentissage (PBO)',s=>pc(s.pbo)],['SPA contre le monétaire (p)',s=>nf(s.spa_vs_cash,3)],['SPA contre les parts égales (p)',s=>nf(s.spa_vs_benchmark,3)]].map(([n,g])=>`<tr><td>${n}<td>${g(F)}<td>${g(Z.train)}</tr>`).join('');
+// Machine learning
+const ML=D.ml,LK=[['Régression ridge',ML.leakage.ridge],['Boosting prudent',ML.leakage.boosting],['Boosting sans limite',ML.leakage.big_boosting],['Le même, sur du pur hasard',ML.leakage_noise]];
+$('leaktext').innerHTML=`Ces modèles classent les 30 ETF selon leur rendement du mois suivant. Un score de 0 veut dire aucune prédiction. Sur des prix tirés au hasard, où il n'y a <b>rien à trouver</b>, un test mal fait affiche pourtant <b>${nf(ML.leakage_noise.shuffled)}</b>. Le test honnête donne ${nf(ML.leakage_noise.purged)}.`;
+onDraw(()=>{const f=frame('leak',0,.5,0,LK.length,{l:8,xt:[0,.1,.2,.3,.4,.5],xl:'Corrélation entre classement prédit et réel (IC)'});
+ f.s.innerHTML=f.h+LK.map(([n,v],i)=>{const y=f.Y(LK.length-i)+8,bar=(k,c,dy)=>`<rect x="${f.L}" y="${y+dy}" width="${Math.max(2,f.X(v[k])-f.L)}" height="16" rx="4" fill="${c}"/><text class="hi" x="${f.X(v[k])+8}" y="${y+dy+13}">${nf(v[k])}</text>`;return`<text x="${f.L}" y="${y+8}">${n}</text>`+bar('shuffled',C.r,16)+bar('purged',C.b,35)}).join('')});
+$('mltext').innerHTML=`Réentraîné tous les six mois avec le seul passé, le boosting garde un score de <b>${nf(ML.signals.boosting.ic,3)}</b> (t = ${nf(ML.signals.boosting.ic_t,1)}). C'est faible, mais difficile à attribuer au hasard. Le signal qui compte le plus est la volatilité : le modèle apprend surtout à préférer les ETF risqués, qui ont monté sur la période. Une fois ce risque retiré, l'alpha est de ${pc(ML.best_alpha)} par an.`;
+$('mlfigs').innerHTML=[[nf(ML.best_sharpe),'Sharpe de la meilleure des 16 versions'],[nf(ML.benchmark_sharpe),'Sharpe des parts égales'],[pc(ML.best_ml_dsr,0),`Deflated Sharpe, sur ${ML.n_trials} essais`]].map(([a,b])=>`<div><strong>${a}</strong>${b}</div>`).join('');
+onDraw(()=>{const a=ML.equity_best,b=ML.equity_benchmark,xs=a.x.map(T),all=[...a.y,...b.y],lo=Math.min(...all),hi=Math.max(...all),f=frame('mleq',xs[0],xs.at(-1),lo*.95,hi*1.03,{yt:[1,1.5,2,2.5,3,3.5].filter(v=>v>lo&&v<hi),yf:v=>'×'+nf(v,1),xt:years([2013,2016,2019,2022,2025]),xf:yr});
+ f.s.innerHTML=f.h+line(path(xs,b.y,f),C.b)+line(path(xs,a.y,f),C.r);hover(f,xs,i=>`${a.x[i]}<br>IA : ×${nf(a.y[i])}<br>Parts égales : ×${nf(b.y[i])}`)});
+
+// Informed traders
+const NW=D.news.curve,NL=NW.at(-1),N6=NW.find(c=>c.rate===60);
+$('newstext').innerHTML=`Certains traders voient une nouvelle juste avant le teneur de marché, et prennent son prix avant qu'il ne le change. Avec 60 nouvelles par séance, celui qui les ignore perd <b>${nf(-N6.naive_mean,0)}</b> en moyenne. Celui qui en tient compte triple presque son écart et gagne encore <b>${nf(N6.aware_mean,0)}</b>.`;
+onDraw(()=>{const xs=NW.map(c=>c.rate),f=frame('news',0,100,-75,75,{yt:[-50,0,50],yf:v=>v,xt:[0,20,40,60,80,100],xf:v=>v,xl:'Nouvelles par séance',t:24}),dots=(k,c)=>NW.map(p=>`<circle cx="${f.X(p.rate)}" cy="${f.Y(p[k])}" r="4.5" fill="${c}"/>`).join('');
+ f.s.innerHTML=f.h+`<text x="0" y="10">Gain moyen par séance</text><line x1="${f.L}" x2="${f.W-f.R}" y1="${f.Y(0)}" y2="${f.Y(0)}" stroke="${C.d}"/>`+line(path(xs,NW.map(c=>c.naive_mean),f),C.b)+dots('naive_mean',C.b)+line(path(xs,NW.map(c=>c.aware_mean),f),C.r)+dots('aware_mean',C.r);
+ hover(f,xs,i=>`${NW[i].rate} nouvelles par séance<br>Il en tient compte : ${nf(NW[i].aware_mean,1)}<br>Il les ignore : ${nf(NW[i].naive_mean,1)}<br>Demi-écart sans aversion au risque : ${nf(NW[i].half_spread)}`)});
 let w=0;const ro=new ResizeObserver(()=>{if(innerWidth!==w){w=innerWidth;draws.forEach(d=>d())}});ro.observe(document.body);
 }</script></body></html>
