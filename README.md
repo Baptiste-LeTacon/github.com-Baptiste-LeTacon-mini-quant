@@ -20,9 +20,10 @@ from mini_quant.data import load_prices
 from mini_quant.strategies import MACrossover
 
 prices = load_prices(["SPY"], "2010-01-01", "2025-01-01")
-result = Backtester(prices, MACrossover(fast=50, slow=200),
-                    BacktestConfig(commission_bps=1, slippage_bps=2)).run()
-print(result.summary())   # cagr, sharpe, max_drawdown, turnover, n_trades, costs
+result = Backtester(
+    prices, MACrossover(fast=50, slow=200), BacktestConfig(commission_bps=1, slippage_bps=2)
+).run()
+print(result.summary())  # cagr, sharpe, max_drawdown, turnover, n_trades, costs
 ```
 
 ## How it works
@@ -62,7 +63,23 @@ Daily data 2010–2024, 1 bp commission and 2 bp slippage per trade. Generated b
 
 ![Walk-forward](docs/img/walk_forward.png)
 
-<!-- RESULTS_TABLE -->
+| Strategy | CAGR | Sharpe | Max drawdown | Turnover/day | Trades |
+|---|---|---|---|---|---|
+| Buy & hold SPY | 14.1% | 0.86 | -33.7% | 0.000 | 2 |
+| MA crossover 50/200 | 9.5% | 0.71 | -33.7% | 0.004 | 20 |
+| Z-score mean reversion | 3.7% | 0.36 | -33.3% | 0.077 | 1146 |
+| Pairs EWA/EWC | 0.0% | 0.02 | -4.5% | 0.007 | 320 |
+| MA crossover, walk-forward (out of sample) | 8.0% | 0.64 | -29.1% | – | – |
+
+What the numbers say (an honest reading, not a sales pitch):
+
+- **Nothing beats buy & hold on SPY over 2010–2024**, a long bull market. That is the usual result.
+- The **MA crossover** gives up return but sits out long bear phases (2022 for instance).
+- **Mean reversion** trades almost every week, so costs eat most of its edge (turnover 7.7%/day).
+- **Pairs EWA/EWC** is almost flat: the pair was cointegrated (p < 0.05) only in a few periods,
+  so the strategy stays out most of the time. Its risk is tiny (max drawdown -4.5%).
+- The **walk-forward** MA (8.0% CAGR) is below the fixed 50/200 one (9.5%): choosing 50/200
+  in hindsight is itself a bit of overfitting, which walk-forward testing removes.
 
 These are backtests, not predictions: a strategy that worked on 2010–2024 can fail later.
 

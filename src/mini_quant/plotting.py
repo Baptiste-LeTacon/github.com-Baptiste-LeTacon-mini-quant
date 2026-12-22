@@ -68,12 +68,21 @@ def plot_equity(
             color=TEXT,
         )
 
-    ax_eq.set_yscale("log")
-    # Readable ticks on the log axis: "0.8x, 1x, 1.5x, 2x" instead of "2 x 10^0".
-    ax_eq.yaxis.set_major_locator(LogLocator(base=10, subs=(1.0, 1.5, 2.0, 3.0, 5.0, 7.0)))
-    ax_eq.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}x"))
-    ax_eq.yaxis.set_minor_formatter(NullFormatter())
-    ax_eq.set_ylabel("Growth of 1 (log scale)", color=TEXT_SECONDARY, fontsize=9)
+    lo = min((c / c.iloc[0]).min() for c in curves.values())
+    hi = max((c / c.iloc[0]).max() for c in curves.values())
+    if hi / lo > 1.5:
+        # Log scale for big moves: the same % change has the same height everywhere.
+        ax_eq.set_yscale("log")
+        # Readable ticks: "0.8x, 1x, 1.5x, 2x" instead of "2 x 10^0".
+        ax_eq.yaxis.set_major_locator(LogLocator(base=10, subs=(1.0, 1.5, 2.0, 3.0, 5.0, 7.0)))
+        ax_eq.yaxis.set_minor_formatter(NullFormatter())
+        ax_eq.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}x"))
+        ylabel = "Growth of 1 (log scale)"
+    else:
+        # Small moves: a linear axis is easier to read.
+        ax_eq.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.2f}x"))
+        ylabel = "Growth of 1"
+    ax_eq.set_ylabel(ylabel, color=TEXT_SECONDARY, fontsize=9)
     ax_eq.legend(frameon=False, fontsize=9, loc="upper left")
     ax_eq.set_title(title, loc="left", color=TEXT, fontsize=12)
     ax_dd.set_ylabel("Drawdown (%)", color=TEXT_SECONDARY, fontsize=9)

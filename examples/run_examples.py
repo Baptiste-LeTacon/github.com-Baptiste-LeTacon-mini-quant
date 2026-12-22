@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from mini_quant import metrics
 from mini_quant.backtest import BacktestConfig, Backtester
 from mini_quant.data import load_prices
 from mini_quant.plotting import plot_equity
@@ -32,7 +33,7 @@ class BuyAndHold(Strategy):
 def fmt(summary: dict) -> str:
     return (
         f"{summary['cagr']:.1%} | {summary['sharpe']:.2f} | {summary['max_drawdown']:.1%} | "
-        f"{summary['turnover']:.3f} | {int(summary['n_trades'])}"
+        f"{summary['turnover']:.3f} | {summary['n_trades']:.0f}"
     )
 
 
@@ -74,6 +75,14 @@ def main() -> None:
     wf = walk_forward(
         spy, MACrossover, grid, train_size=504, test_size=126, config=CONFIG, warmup=200
     )
+    wf_summary = {
+        "cagr": metrics.cagr(wf.equity),
+        "sharpe": metrics.sharpe_ratio(wf.returns),
+        "max_drawdown": metrics.max_drawdown(wf.equity),
+        "turnover": float("nan"),
+        "n_trades": float("nan"),
+    }
+    rows.append(f"| MA crossover, walk-forward (out of sample) | {fmt(wf_summary)} |")
     bench = spy["SPY"].loc[wf.equity.index[0] :]
     plot_equity(
         {"Buy & hold SPY": bench, "MA crossover, walk-forward": wf.equity},
