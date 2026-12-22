@@ -74,7 +74,8 @@ Daily data 2010–2024, 1 bp commission and 2 bp slippage per trade. Generated b
 What the numbers say (an honest reading, not a sales pitch):
 
 - **Nothing beats buy & hold on SPY over 2010–2024**, a long bull market. That is the usual result.
-- The **MA crossover** gives up return but sits out long bear phases (2022 for instance).
+- The **MA crossover** gives up return: it is out of the market part of the time and often
+  re-enters late after a drop, so it misses part of the rebound.
 - **Mean reversion** trades almost every week, so costs eat most of its edge (turnover 7.7%/day).
 - **Pairs EWA/EWC** is almost flat: the pair was cointegrated (p < 0.05) only in a few periods,
   so the strategy stays out most of the time. Its risk is tiny (max drawdown -4.5%).
