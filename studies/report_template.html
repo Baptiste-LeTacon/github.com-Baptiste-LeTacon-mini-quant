@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratoire mini-quant</title>
+<meta name="claude:search" content="Interactive quant research report in French. It tests 292 trading strategies on ETF prices and asks which are skill and which are luck, with a scatter plot, a luck simulator, portfolio confidence intervals, value at risk, a Heston volatility smile and a market making comparison. Dark plum page with rose and blue charts.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--up:#261830;--ink:#fff;--soft:#c9bccf;--line:#46344f;--rose:#d8506a;--pink:#ff8fa3;--blue:#5b8def;--gold:#b08925;--dusk:#8f7aa8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(32px,5vw,72px) max(5vw,16px)}
+section:nth-of-type(odd){background:var(--up)}
+.in{max-width:1240px;margin:auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;margin:0 0 16px;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}
+p{max-width:68ch;margin:0 0 16px;color:var(--soft)}p b,li b{color:var(--ink);font-weight:600}
+a{color:var(--pink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:380px;overflow:visible}
+header svg{height:clamp(360px,52vh,520px)}
+svg text{fill:var(--soft);font:13px Inter,system-ui,sans-serif}svg .hi{fill:var(--ink);font-weight:600}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:20px;margin:24px 0 0;padding:0}
+.figs div{border-top:1px solid var(--line);padding-top:10px;font-size:14px;color:var(--soft)}
+.figs strong{display:block;font:300 40px/1.1 "Inter Tight",Inter,sans-serif;color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--soft);margin:0 0 10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+button,select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--dusk);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+select option{background:var(--bg)}
+button[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#1a0f1f}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--pink)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{color:var(--soft);font-weight:400}td{white-space:nowrap}th:first-child,td:first-child{text-align:left}
+ul{padding-left:20px;max-width:75ch;color:var(--soft)}li{margin-bottom:8px}
+#tip{position:fixed;pointer-events:none;background:#fff;color:#1a0f1f;font-size:13px;line-height:1.4;padding:7px 10px;border-radius:6px;max-width:260px;opacity:0;z-index:9}
+nav{display:flex;gap:20px;overflow-x:auto;margin-bottom:28px;font-size:14px}nav a{flex:none;padding:10px 0;color:var(--soft)}
+summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--pink)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:9px 4px}}
+</style></head><body>
+<header><div class="in">
+<nav class="scroll"><a href="#hasard">Le hasard</a><a href="#portefeuille">Portefeuille</a><a href="#risque">Risque</a><a href="#options">Options</a><a href="#marche">Market making</a><a href="#limites">Méthode et limites</a></nav>
+<h1>292 stratégies testées, aucune ne résiste à l'examen</h1>
+<div class="two"><div>
+<p>Chaque point est une stratégie de trading sur 30 ETF, frais compris. À droite, celles qui brillaient <b>avant 2018</b>. En haut, celles qui ont tenu <b>après</b>.</p>
+<p id="fall"></p>
+<div class="row"><label for="fam">Famille</label><select id="fam"></select></div>
+<div class="figs" id="figs"></div>
+</div><div>
+<div class="key"><span><i style="background:var(--blue)"></i>Achat seul</span><span><i style="background:var(--gold)"></i>Achat et vente à découvert</span><span><i style="background:var(--rose)"></i>La gagnante d'avant 2018</span></div>
+<svg id="scatter" role="img" aria-label="Sharpe avant et après 2018 pour 292 stratégies"></svg></div></div>
+</div></header>
+
+<section id="hasard"><div class="in two"><div>
+<h2>Le hasard suffit à fabriquer un génie</h2>
+<p>Voici des stratégies qui jouent à pile ou face pendant dix ans. Leur vrai Sharpe est zéro. Augmente leur nombre et regarde la meilleure.</p>
+<label for="n">Nombre de stratégies essayées : <b id="nv"></b></label><input type="range" id="n" min="0" max="8" value="6">
+<div class="row"><button id="again">Relancer le hasard</button></div>
+<p id="lucktext"></p>
+<p>Le <b>Deflated Sharpe Ratio</b> compare une stratégie à ce champion du hasard, et non à zéro. C'est l'examen que nos 292 stratégies ont passé.</p>
+</div><div><svg id="luck" role="img" aria-label="Simulation de stratégies aléatoires"></svg></div></div></section>
+
+<section><div class="in two"><div>
+<h2>La gagnante de 2017 a ensuite déçu</h2>
+<div id="chosen"></div></div><div>
+<div class="key"><span><i style="background:var(--rose)"></i>Gagnante choisie avant 2018</span><span><i style="background:var(--blue)"></i>30 ETF à parts égales</span></div>
+<svg id="equity" role="img" aria-label="Croissance de 1 au-dessus du monétaire"></svg></div></div></section>
+
+<section id="portefeuille"><div class="in two"><div>
+<h2>Les allocations savantes ne battent pas nettement les parts égales</h2>
+<p>Le point est le Sharpe mesuré, le trait son intervalle de confiance à 95 %. Tous se recouvrent : 18 ans de données ne suffisent pas à les départager.</p>
+<p>Le vrai gain est ailleurs. Les méthodes fondées sur le risque <b>réduisent la perte maximale</b>, au prix d'un rendement plus faible.</p></div>
+<div><svg id="forest" role="img" aria-label="Sharpe et intervalle de confiance par méthode"></svg>
+<div class="scroll"><table id="alloc"></table></div></div></div></section>
+
+<section id="risque"><div class="in"><h2>Un bon modèle de risque réagit aux crises</h2>
+<p>La VaR à 99 % annonce une perte qui ne devrait être dépassée qu'un jour sur cent. Voici trois modèles sur le S&amp;P 500 (SPY), jugés chaque lendemain.</p>
+<div class="key"><span><i style="background:var(--dusk)"></i>Rendement quotidien</span><span><i style="background:var(--gold)"></i>VaR gaussienne</span><span><i style="background:var(--blue)"></i>VaR historique</span><span><i style="background:var(--rose)"></i>VaR GARCH filtrée</span></div>
+<svg id="var" role="img" aria-label="Rendements de SPY et trois VaR"></svg>
+<div class="scroll" style="margin-top:20px"><table id="vart"></table></div>
+<p style="margin-top:16px" id="vartext"></p></div></section>
+
+<section id="options"><div class="in two"><div>
+<h2>Cinq paramètres pour toute la surface de volatilité</h2>
+<p id="hestext"></p><div class="row" id="exp"></div><div class="figs" id="hespar"></div></div><div>
+<div class="key"><span><i style="background:var(--blue);border-radius:50%"></i>Marché</span><span><i style="background:var(--rose);height:3px;vertical-align:4px"></i>Modèle de Heston</span></div>
+<svg id="smile" role="img" aria-label="Smile de volatilité, marché et modèle"></svg></div></div></section>
+
+<section id="marche"><div class="in two"><div>
+<h2>Gérer son stock divise le risque par deux</h2>
+<p id="mmtext"></p></div><div>
+<div class="key"><span><i style="background:var(--rose)"></i>Avellaneda-Stoikov</span><span><i style="background:var(--blue)"></i>Teneur de marché naïf</span></div>
+<svg id="mm" role="img" aria-label="Distribution des gains des deux teneurs de marché"></svg></div></div></section>
+
+<section id="limites"><div class="in"><h2>Méthode et limites</h2><ul>
+<li><b>Règles fixées d'avance.</b> Univers, frais (1 pb de commission et 2 pb de glissement), date de coupure et tests ont été choisis avant de voir les résultats. Les 292 variantes sont toutes comptées.</li>
+<li><b>Une correction après coup.</b> Dans l'étude des portefeuilles, les parts égales n'étaient jamais rééquilibrées. Ce défaut a été corrigé après la première exécution. Les conclusions n'ont pas changé.</li>
+<li><b>Sharpe au-dessus du monétaire.</b> Les rendements sont mesurés au-delà des bons du Trésor américain à 3 mois.</li>
+<li><b>Biais de sélection.</b> Les 30 ETF existent encore aujourd'hui et ont été choisis en le sachant. Les vrais résultats seraient plutôt moins bons.</li>
+<li><b>Absence de preuve.</b> Ne pas passer les tests ne prouve pas qu'une stratégie est nulle. Cela dit que ces données ne permettent pas de la distinguer de la chance.</li>
+<li><b>Options.</b> SPY verse des dividendes et ses options sont américaines : les volatilités calculées avec des formules européennes sont approchées.</li>
+<li><b>Market making.</b> Simulation du modèle, sans frais, sans latence et sans adversaires mieux informés. Le niveau des gains n'est pas réaliste, seule la comparaison compte.</li></ul>
+<p>Données : Yahoo Finance. Rien ici n'est un conseil d'investissement.</p>
+<details><summary>Résultats des tests en tableau</summary><div class="scroll"><table id="tests"></table></div></details></div></section>
+<div id="tip"></div>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>{
+const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i),Z=D.zoo,F=Z.full;
+const nf=(v,d=2)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}),pc=(v,d=1)=>nf(v*100,d)+' %';
+const C={r:'var(--rose)',b:'var(--blue)',g:'var(--gold)',d:'var(--dusk)',l:'var(--line)'};
+const tip=$('tip');
+const show=(e,h)=>{tip.innerHTML=h;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-12)+'px'},hide=()=>tip.style.opacity=0;
+const draws=[],onDraw=f=>draws.push(f);
+// Minimal chart frame: linear scales, grid, tick labels.
+function frame(id,x0,x1,y0,y1,o={}){const s=$(id),W=s.clientWidth,H=s.clientHeight,L=o.l??44,R=o.r??12,T=o.t??14,B=o.b??50;
+ const X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>H-B-(v-y0)/(y1-y0)*(H-T-B);
+ let h='';(o.yt||[]).forEach(v=>h+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.l}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${o.yf?o.yf(v):nf(v,1)}</text>`);
+ (o.xt||[]).forEach(v=>h+=`<text x="${X(v)}" y="${H-B+20}" text-anchor="middle">${o.xf?o.xf(v):nf(v,1)}</text>`);
+ if(o.xl)h+=`<text x="${W-R}" y="${H-2}" text-anchor="end">${o.xl}</text>`;
+ return{s,W,H,X,Y,L,R,T,B,h}}
+const path=(xs,ys,f)=>{let p='',up=true;xs.forEach((x,i)=>{if(ys[i]==null){up=true;return}p+=(up?'M':'L')+f.X(x).toFixed(1)+' '+f.Y(ys[i]).toFixed(1);up=false});return p};
+const line=(d,c,w=2)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const T=s=>new Date(s).getTime(),years=a=>a.map(y=>T(y+'-01-01')),yr=v=>new Date(v).getUTCFullYear();
+function hover(f,xs,label){f.s.onpointermove=e=>{const b=f.s.getBoundingClientRect(),px=e.clientX-b.left;let k=0,m=1e9;xs.forEach((x,i)=>{const d=Math.abs(f.X(x)-px);if(d<m){m=d;k=i}});
+ let c=f.s.querySelector('.cur');if(!c){c=document.createElementNS('http://www.w3.org/2000/svg','line');c.setAttribute('class','cur');c.setAttribute('stroke','#fff');c.setAttribute('stroke-opacity','.5');f.s.append(c)}
+ for(const[a,v]of[['x1',f.X(xs[k])],['x2',f.X(xs[k])],['y1',f.T],['y2',f.H-f.B]])c.setAttribute(a,v);show(e,label(k))};f.s.onpointerleave=()=>{hide();f.s.querySelector('.cur')?.remove()}}
+
+// Hero
+const FN={momentum:'Momentum',residual_momentum:'Momentum résiduel',high_52w:'Plus haut sur un an',reversal:'Retournement court',low_vol:'Faible volatilité',skewness:'Asymétrie',trend:'Suivi de tendance',ma_crossover:'Moyennes mobiles',zscore:'Retour à la moyenne'};
+$('fam').innerHTML='<option value="">Toutes</option>'+Object.entries(FN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('fall').innerHTML=`La meilleure avant 2018 affichait un Sharpe de <b>${nf(Z.chosen_train)}</b>. Ensuite, elle est tombée à <b>${nf(Z.chosen_test)}</b>, contre ${nf(Z.benchmark_test)} pour un simple panier des 30 ETF.`;
+$('figs').innerHTML=[[F.naive_significant,'semblent gagnantes avec un test ordinaire, une par une'],[F.holm_significant,'le restent quand on compte les 292 essais'],[pc(F.dsr,0),'Deflated Sharpe de la meilleure. Il faudrait 95 %']].map(([a,b])=>`<div><strong>${a}</strong>${b}</div>`).join('');
+onDraw(()=>{const f=frame('scatter',-.9,1.2,-.9,1.2,{xt:[-.5,0,.5,1],yt:[-.5,0,.5,1],xl:'Sharpe avant 2018',t:24}),q=$('fam').value,{X,Y}=f;
+ let h=f.h+`<text x="0" y="12">Sharpe après 2018</text><line x1="${X(-.9)}" y1="${Y(-.9)}" x2="${X(1.2)}" y2="${Y(1.2)}" stroke="${C.d}" stroke-dasharray="5 5"/><text x="${X(.92)}" y="${Y(1.08)}" text-anchor="end">aussi bien après qu'avant</text>`;
+ Z.strategies.forEach((s,i)=>{if(s.name!==Z.chosen)h+=`<circle data-i="${i}" cx="${X(s.train)}" cy="${Y(s.test)}" r="4.5" fill="${s.ls?C.g:C.b}" stroke="var(--bg)" opacity="${!q||q===s.family?.9:.1}"/>`});
+ const k=Z.strategies.findIndex(s=>s.name===Z.chosen),c=Z.strategies[k];
+ h+=`<line x1="${X(c.train)}" x2="${X(c.train)}" y1="${Y(c.train)}" y2="${Y(c.test)+9}" stroke="${C.r}" stroke-width="2"/><circle data-i="${k}" cx="${X(c.train)}" cy="${Y(c.test)}" r="8" fill="${C.r}" stroke="#fff" stroke-width="2"/><text class="hi" x="${X(c.train)}" y="${Y(c.test)+26}" text-anchor="middle">la gagnante</text>`;
+ f.s.innerHTML=h;f.s.onpointermove=e=>{const i=e.target.dataset?.i;if(i==null)return hide();const s=Z.strategies[i];show(e,`<b>${FN[s.family]}</b><br>${s.name}<br>avant : ${nf(s.train)}, après : ${nf(s.test)}`)};f.s.onpointerleave=hide});
+$('fam').onchange=()=>draws[0]();
+
+// Luck simulator
+let seed=7;const rnd=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const NS=[1,2,5,10,25,50,100,250,500];
+onDraw(()=>{const N=NS[$('n').value],u=rnd(seed),M=120,g=()=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(6.283185*u());
+ const P=[];let best=0;for(let j=0;j<N;j++){const r=Array.from({length:M},g),m=r.reduce((a,b)=>a+b)/M,sd=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/(M-1));let c=0;P.push({s:m/sd*Math.sqrt(12),y:[0,...r.map(v=>c+=v*10/Math.sqrt(12))]});if(P[j].s>P[best].s)best=j}
+ const top=Math.max(80,...P.map(p=>Math.max(...p.y))),lo=Math.min(-80,...P.map(p=>Math.min(...p.y))),xs=P[0].y.map((_,i)=>i/12);
+ const f=frame('luck',0,10,lo,top,{yt:[-50,0,50,100].filter(v=>v>=lo&&v<=top),yf:v=>v+' %',xt:[0,2,4,6,8,10],xf:v=>v,xl:'Années simulées'});
+ f.s.innerHTML=f.h+P.map((p,j)=>j===best?'':`<path d="${path(xs,p.y,f)}" fill="none" stroke="${C.d}" stroke-opacity="${N>100?.18:.4}"/>`).join('')+line(path(xs,P[best].y,f),'var(--pink)',3);
+ $('nv').textContent=N;$('lucktext').innerHTML=`La meilleure affiche un Sharpe de <b>${nf(P[best].s)}</b>${P[best].s>.6?', de quoi convaincre un investisseur. Elle ne sait pourtant rien faire.':'.'}`});
+$('n').oninput=()=>draws[1]();$('again').onclick=()=>{seed=Math.random()*1e9|0;draws[1]()};
+
+// Equity
+const RG=Z.chosen_regression_test,BF=Z.strategies.find(s=>s.name===F.best);
+$('chosen').innerHTML=`<p>Elle achetait les ETF les plus calmes. Une fois retirée son exposition aux actions, aux obligations, à l'or et aux matières premières, il reste après 2018 un alpha de <b>${pc(RG.alpha)}</b> par an (t = ${nf(RG.alpha_t,1)}), indiscernable de zéro. Les dix meilleures d'avant 2018 sont passées en moyenne de ${nf(Z.top10_train)} à ${nf(Z.top10_test)}.</p><p><b>Une piste à suivre :</b> le momentum résiduel sur un an est resté stable, de ${nf(BF.train)} à ${nf(BF.test)}. C'est la meilleure stratégie sur toute la période, mais son Deflated Sharpe de ${pc(F.dsr,0)} reste sous les 95 % exigés.`;
+onDraw(()=>{const a=Z.equity_chosen,b=Z.equity_benchmark,xs=a.x.map(T),all=[...a.y,...b.y],lo=Math.min(...all),hi=Math.max(...all);
+ const f=frame('equity',xs[0],xs.at(-1),Math.floor(lo*5)/5,hi*1.03,{yt:[.5,1,1.5,2,2.5,3].filter(v=>v>lo&&v<hi),yf:v=>'×'+nf(v,1),xt:years([2010,2014,2018,2022,2026]),xf:yr}),k=f.X(T(Z.split));
+ f.s.innerHTML=f.h+`<rect x="${k}" y="${f.T}" width="${f.W-f.R-k}" height="${f.H-f.B-f.T}" fill="#fff" opacity=".05"/><text class="hi" x="${f.W-f.R-8}" y="${f.H-f.B-10}" text-anchor="end">inconnu au moment du choix</text>`+line(path(xs,b.y,f),C.b)+line(path(xs,a.y,f),C.r);
+ hover(f,xs,i=>`${a.x[i]}<br>Gagnante : ×${nf(a.y[i])}<br>Parts égales : ×${nf(b.y[i])}`)});
+
+// Allocation
+const AN={equal_weight:'Parts égales',inverse_volatility:'Inverse de la volatilité',min_variance:'Variance minimale',max_sharpe:'Sharpe maximal',risk_parity:'Risk parity',hrp:'HRP'},A=Object.entries(D.allocation.methods);
+onDraw(()=>{const f=frame('forest',-.2,1.15,0,A.length,{l:innerWidth<500?8:170,xt:[0,.5,1],xl:'Sharpe annualisé'}),small=innerWidth<500;
+ f.s.innerHTML=f.h+`<line x1="${f.X(0)}" x2="${f.X(0)}" y1="${f.T}" y2="${f.H-f.B}" stroke="${C.d}"/>`+A.map(([k,m],i)=>{const y=f.Y(A.length-i-.5);return`<text ${small?`x="8" y="${y-12}"`:`x="${f.L-12}" y="${y+4}" text-anchor="end"`}>${AN[k]}</text><line x1="${f.X(m.ci[0])}" x2="${f.X(m.ci[1])}" y1="${y}" y2="${y}" stroke="${C.b}" stroke-width="3" stroke-linecap="round"/><circle cx="${f.X(m.sharpe)}" cy="${y}" r="7" fill="var(--pink)" stroke="var(--bg)" stroke-width="2"/>`}).join('')});
+$('alloc').innerHTML='<tr><th>Méthode<th>Sharpe<th>Rendement<th>Perte max.</tr>'+A.map(([k,m])=>`<tr><td>${AN[k]}<td>${nf(m.sharpe)}<td>${pc(m.cagr)}<td>${pc(m.max_drawdown)}</tr>`).join('');
+
+// VaR
+const R=D.risk,VN={gaussian:['Gaussienne',C.g],historical:['Historique',C.b],garch_fhs:['GARCH filtrée',C.r]},V=Object.entries(R.models);
+onDraw(()=>{const xs=R.returns.x.map(T),f=frame('var',xs[0],xs.at(-1),-.22,.1,{yt:[-.2,-.15,-.1,-.05,0,.05],yf:v=>pc(v,0),xt:years([2012,2015,2018,2021,2024]),xf:yr,l:52});
+ f.s.innerHTML=f.h+line(path(xs,R.returns.y,f),C.d,1)+V.map(([k,m])=>line(path(m.var.x.map(T),m.var.y.map(v=>-v),f),VN[k][1])).join('');
+ hover(f,xs,i=>`${R.returns.x[i]}<br>Rendement : ${pc(R.returns.y[i])}<br>`+V.map(([k,m])=>`${VN[k][0]} : ${pc(-m.var.y[i])}`).join('<br>'))});
+const pv=p=>p<.001?'< 0,001':nf(p,3);
+$('vart').innerHTML='<tr><th>Modèle<th>Dépassements<th>Bon nombre ? (p)<th>Bien répartis ? (p)</tr>'+V.map(([k,m])=>`<tr><td>${VN[k][0]}<td>${m.n_hits}<td>${pv(m.kupiec_p)}<td>${pv(m.independence_p)}</tr>`).join('');
+$('vartext').innerHTML=`Sur ${R.n_days.toLocaleString('fr-FR')} jours, on attend ${nf(R.expected_hits,0)} dépassements. La loi normale en laisse passer ${R.models.gaussian.n_hits}. La VaR historique a le bon nombre, mais regroupé dans les crises. Le GARCH fait mieux, <b>sans être parfait</b> : à 5 %, le test de répartition le rejette encore (p = ${pv(R.models.garch_fhs.independence_p)}).`;
+
+// Heston
+const O=D.options,H=O.params;let ex=2;
+$('hestext').innerHTML=`Black-Scholes suppose une volatilité unique. Le marché, lui, paie bien plus cher les protections contre un krach. Le modèle de Heston, calibré sur <b>${O.n_quotes} options SPY</b> du ${O.as_of.slice(0,10).split('-').reverse().join('/')}, retrouve la surface à <b>${nf(O.rmse_vol_points)} point</b> de volatilité près. Choisis une échéance.`;
+$('hespar').innerHTML=[[nf(H.rho),'corrélation prix et volatilité : la peur monte quand le marché baisse'],[pc(Math.sqrt(H.v0)),'volatilité instantanée'],[pc(Math.sqrt(H.theta)),'volatilité de long terme']].map(([a,b])=>`<div><strong>${a}</strong>${b}</div>`).join('');
+$('exp').innerHTML=O.smiles.map((s,i)=>`<button data-e="${i}" aria-pressed="${i===ex}">${new Date(s.expiry+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'})}</button>`).join('');
+onDraw(()=>{const s=O.smiles[ex],f=frame('smile',s.k[0]-.02,s.k.at(-1)+.02,.08,.34,{yt:[.1,.15,.2,.25,.3],yf:v=>pc(v,0),xt:[.6,.7,.8,.85,.9,.95,1,1.05,1.1,1.2].filter(v=>v>=s.k[0]&&v<=s.k.at(-1)&&(s.maturity<.2||v*10%1<.01||v*10%1>.99)),xf:v=>pc(v,0),l:52,xl:'Prix d\'exercice / prix à terme'});
+ f.s.innerHTML=f.h+s.k.map((k,i)=>`<circle data-i="${i}" cx="${f.X(k)}" cy="${f.Y(s.iv[i])}" r="5" fill="${C.b}"/>`).join('')+line(path(s.model_k,s.model_iv,f),C.r,2.5).replace('<path','<path pointer-events="none"');
+ f.s.onpointermove=e=>{const i=e.target.dataset?.i;i==null?hide():show(e,`Prix d'exercice : ${pc(s.k[i])}<br>Volatilité du marché : ${pc(s.iv[i])}`)};f.s.onpointerleave=hide});
+$('exp').onclick=e=>{const b=e.target.closest('button');if(!b)return;ex=+b.dataset.e;$('exp').querySelectorAll('button').forEach((x,i)=>x.setAttribute('aria-pressed',i===ex));draws[5]()};
+
+// Market making
+const MI=D.micro.makers.inventory,MS=D.micro.makers.symmetric;
+$('mmtext').innerHTML=`Un teneur de marché achète et vend en continu, et gagne l'écart entre les deux prix. Son danger est d'accumuler du stock. En décalant ses prix pour s'en défaire, il gagne presque autant (<b>${nf(MI.mean,0)}</b> contre ${nf(MS.mean,0)}) avec un écart-type de <b>${nf(MI.std,1)}</b> au lieu de ${nf(MS.std,1)}. Chaque courbe résume 20 000 séances simulées.`;
+onDraw(()=>{const e=MI.edges,m=e.slice(1).map((v,i)=>(v+e[i])/2),n=20000,f=frame('mm',-10,130,0,.28,{yt:[0,.1,.2],yf:v=>pc(v,0),xt:[0,25,50,75,100,125],xf:v=>v,xl:'Gain par séance'}),ar=(h,c)=>{const p=path(m.filter(v=>v>=-10&&v<=130),h.filter((_,i)=>m[i]>=-10&&m[i]<=130).map(v=>v/n),f);return`<path d="${p}L${f.X(130)} ${f.Y(0)}L${f.X(-10)} ${f.Y(0)}Z" fill="${c}" opacity=".25"/>`+line(p,c)};
+ f.s.innerHTML=f.h+`<text x="${f.L}" y="10">Part des séances</text>`+ar(MS.hist,C.b)+ar(MI.hist,C.r);hover(f,m.filter(v=>v>=-10&&v<=130),i=>{const k=m.findIndex(v=>v>=-10)+i;return`Gain de ${e[k]} à ${e[k+1]}<br>Avellaneda-Stoikov : ${pc(MI.hist[k]/n)}<br>Naïf : ${pc(MS.hist[k]/n)}`})});
+
+$('tests').innerHTML='<tr><th>Test<th>Toute la période<th>Avant 2018</tr>'+[['Essais',s=>s.n_trials],['Essais indépendants (estimation)',s=>nf(s.effective_trials,0)],['Significatives une par une (5 %)',s=>s.naive_significant],['Après Benjamini-Hochberg',s=>s.bh_significant],['Après Holm',s=>s.holm_significant],['Meilleur Sharpe',s=>nf(s.best_sharpe)],['Barre du hasard (essais indépendants)',s=>nf(s.luck_bar)],['Barre du hasard (292 essais)',s=>nf(s.luck_bar_strict)],['Deflated Sharpe',s=>pc(s.dsr)],['Deflated Sharpe (292 essais)',s=>pc(s.dsr_strict)],['Probabilité de surapprentissage (PBO)',s=>pc(s.pbo)],['SPA contre le monétaire (p)',s=>nf(s.spa_vs_cash,3)],['SPA contre les parts égales (p)',s=>nf(s.spa_vs_benchmark,3)]].map(([n,g])=>`<tr><td>${n}<td>${g(F)}<td>${g(Z.train)}</tr>`).join('');
+let w=0;const ro=new ResizeObserver(()=>{if(innerWidth!==w){w=innerWidth;draws.forEach(d=>d())}});ro.observe(document.body);
+}</script></body></html>
