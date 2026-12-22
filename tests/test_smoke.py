@@ -3,5 +3,5 @@ from mini_quant.strategies import Strategy
 
 
 def test_package_imports():
-    assert mini_quant.__version__ == "0.2.0"
+    assert mini_quant.__version__ == "0.3.0"
     assert Strategy is not None
