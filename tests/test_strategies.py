@@ -10,7 +10,10 @@ IDX = pd.bdate_range("2020-01-01", periods=400)
 
 
 def frame(**cols):
-    return pd.DataFrame({k: np.asarray(v, dtype=float) for k, v in cols.items()}, index=IDX[: len(next(iter(cols.values())))])
+    return pd.DataFrame(
+        {k: np.asarray(v, dtype=float) for k, v in cols.items()},
+        index=IDX[: len(next(iter(cols.values())))],
+    )
 
 
 # --- Moving-average crossover -------------------------------------------------

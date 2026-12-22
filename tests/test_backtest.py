@@ -54,7 +54,9 @@ def test_strategy_never_sees_the_future(random_prices):
 
 
 def test_costs_are_charged():
-    prices = pd.DataFrame({"A": [100.0, 100.0, 100.0]}, index=pd.bdate_range("2021-01-01", periods=3))
+    prices = pd.DataFrame(
+        {"A": [100.0, 100.0, 100.0]}, index=pd.bdate_range("2021-01-01", periods=3)
+    )
     cfg = BacktestConfig(initial_cash=1000.0, commission_bps=10.0, slippage_bps=20.0)
     res = Backtester(prices, Constant({"A": 1.0}), cfg).run()
     trade = res.trades.iloc[0]
@@ -65,7 +67,9 @@ def test_costs_are_charged():
 
 
 def test_short_position_profits_when_price_falls():
-    prices = pd.DataFrame({"A": [100.0, 100.0, 80.0]}, index=pd.bdate_range("2021-01-01", periods=3))
+    prices = pd.DataFrame(
+        {"A": [100.0, 100.0, 80.0]}, index=pd.bdate_range("2021-01-01", periods=3)
+    )
     res = Backtester(prices, Constant({"A": -1.0}), NO_COSTS).run()
     assert res.equity.iloc[-1] == pytest.approx(1200.0)
 

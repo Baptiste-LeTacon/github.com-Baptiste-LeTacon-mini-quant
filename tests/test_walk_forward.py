@@ -63,3 +63,8 @@ def test_best_params_chosen_by_score():
 def test_too_little_data(long_prices):
     with pytest.raises(ValueError):
         walk_forward(long_prices.iloc[:100], Recorder, {"k": [1]}, train_size=80, test_size=40)
+
+
+def test_warmup_delays_first_fold(long_prices):
+    res = walk_forward(long_prices, Recorder, {"k": [1]}, train_size=200, test_size=100, warmup=50)
+    assert res.folds["train_start"].iloc[0] == long_prices.index[50]

@@ -110,7 +110,7 @@ class Backtester:
                 target_shares = pending * equity_before / price
                 delta = target_shares - shares
                 # Skip dust trades (rounding noise) to avoid paying fees for nothing.
-                delta[np.abs(delta * price) < 1e-8 * max(equity_before, 1.0)] = 0.0
+                delta[np.abs(delta * price) < 1e-6 * max(equity_before, 1.0)] = 0.0
 
                 for j in np.flatnonzero(delta):
                     side = np.sign(delta[j])

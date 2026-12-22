@@ -55,6 +55,7 @@ def walk_forward(
     test_size: int = 126,
     config: BacktestConfig | None = None,
     score: Callable[[pd.Series], float] = metrics.sharpe_ratio,
+    warmup: int = 0,
 ) -> WalkForwardResult:
     """Run a rolling walk-forward optimization.
 
@@ -67,6 +68,8 @@ def walk_forward(
         test_size: number of days traded with them afterwards (126 = ~6 months).
         config: costs and initial cash, shared by every backtest.
         score: function of daily returns to maximize (default: Sharpe ratio).
+        warmup: days skipped before the first train window, so that slow indicators
+            (e.g. a 200-day average) are ready when the first window starts.
 
     Each backtest receives all the prices *before* its window as warm-up history
     (indicators need it), but nothing after the window ends.
@@ -75,7 +78,7 @@ def walk_forward(
     combos = param_combinations(param_grid)
     if not combos:
         raise ValueError("param_grid is empty")
-    if len(prices) < train_size + test_size:
+    if len(prices) < warmup + train_size + test_size:
         raise ValueError("not enough data for a single train + test fold")
 
     def backtest(params: dict, start: int, end: int) -> pd.Series:
@@ -84,7 +87,7 @@ def walk_forward(
         return bt.run(start=prices.index[start]).returns
 
     rows, oos = [], []
-    for train_start in range(0, len(prices) - train_size - test_size + 1, test_size):
+    for train_start in range(warmup, len(prices) - train_size - test_size + 1, test_size):
         train_end = train_start + train_size
         test_end = min(train_end + test_size, len(prices))
 
