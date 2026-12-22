@@ -21,6 +21,8 @@ risk models and market microstructure, written from the papers with numpy and sc
 | The best strategy of 2008-2017 had a Sharpe of 1.01. What did it do after? | **0.19**, against 0.52 for equal weights |
 | Best strategy of the full period: is its Sharpe of 0.77 convincing? | Deflated Sharpe **76%**, below the usual 95% |
 | Do risk parity, HRP or Markowitz beat equal weights? | Not significantly, but drawdowns fall from -31% to about -20% |
+| Does machine learning do better? | It predicts a little (out-of-sample rank correlation 0.056, t = 3.7) but its best Sharpe is 0.50, against 0.55 for equal weights |
+| How badly can a careless test mislead? | On **random prices**, shuffled cross-validation shows a rank correlation of **0.37**. Testing on unseen periods shows 0.01 |
 | Can one model fit the whole SPY volatility surface? | Heston: 200 options, 8 expiries, **0.39 vol point** error |
 | Does a 99% VaR hold on SPY? | Gaussian fails (74 breaches for 39 expected); GARCH-filtered has the right count but still clusters a little |
 
@@ -34,10 +36,11 @@ apart from luck. Sharpe ratios are measured above T-bills and after costs.
 | `validation/` | Deflated Sharpe, probability of backtest overfitting, stationary bootstrap, SPA test, purged CV | Bailey & Lopez de Prado, Hansen, Politis & Romano |
 | `factors/` | Momentum, residual momentum, low volatility, trend, reversal; the 292-strategy zoo; IC and factor regressions | Moskowitz, Ooi & Pedersen |
 | `fast/` | Vectorised engine, tested for exact agreement with the event-driven one, 45 to 80 times faster | |
+| `ml/` | Ridge and gradient boosting on ranked signals, walk-forward training that waits for labels to be known, leakage report | Lopez de Prado, Friedman |
 | `options/` | Black-Scholes and Greeks, binomial trees, Monte Carlo with variance reduction, Longstaff-Schwartz, Heston calibration | Heston, Andersen, Longstaff & Schwartz |
 | `portfolio/` | Ledoit-Wolf, Markowitz, risk parity, HRP, Black-Litterman | Ledoit & Wolf, Lopez de Prado |
 | `risk/` | VaR and expected shortfall, GARCH(1,1), Kupiec and Christoffersen tests, drawdowns | Christoffersen, Barone-Adesi |
-| `microstructure/` | Limit order book, zero-intelligence flow, Hawkes processes, market making, optimal execution | Avellaneda & Stoikov, Almgren & Chriss |
+| `microstructure/` | Limit order book, zero-intelligence flow, Hawkes processes, market making, informed traders, optimal execution | Avellaneda & Stoikov, Glosten & Milgrom, Almgren & Chriss |
 
 More than 400 tests check the code against closed forms, published tables, brute-force versions and simulations
 with a known answer.
@@ -159,8 +162,10 @@ These are backtests, not predictions: a strategy that worked on 2010–2024 can 
 - [x] Factor model
 - [x] Option pricing (Black-Scholes, Monte Carlo, Heston)
 - [x] Overfitting tests, risk models, market microstructure
-- [ ] Machine learning signals, judged with the purged cross-validation
-- [ ] Informed traders in the market-making simulation
+- [x] Machine learning signals, judged with purged cross-validation
+- [x] Informed traders in the market-making simulation
+- [ ] A universe that includes delisted assets, to remove survivorship bias
+- [ ] Several competing market makers
 
 ## License
 

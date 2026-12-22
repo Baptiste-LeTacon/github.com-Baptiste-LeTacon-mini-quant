@@ -70,10 +70,31 @@ fourchette, mais risque d'accumuler du stock. **Avellaneda-Stoikov** décale ses
 - **À lire :** `microstructure/order_book.py`, puis `microstructure/market_making.py`.
 - **Exercice :** fais varier `gamma` (l'aversion au risque). Trace le gain moyen en fonction de l'écart-type.
 
+## 9. Le machine learning, sans tricher
+
+Pour prédire le rendement du mois prochain, chaque exemple regarde 21 jours dans le futur. Deux jours voisins ont donc
+presque la même réponse. Si l'un sert à l'apprentissage et l'autre au test, le modèle a déjà vu la solution.
+C'est une **fuite de données**. Sur des prix tirés au hasard, elle fait passer le score de 0,01 à 0,37.
+
+- **À lire :** `ml/evaluation.py`, puis `ml/walk_forward.py` (regarde le calcul de `known`).
+- **Exercice :** construis `make_panel` avec `horizon=1`, puis `horizon=63`, et passe-le à `leakage_report`. Pourquoi l'illusion grandit-elle ?
+
+## 10. Quand les autres en savent plus que toi
+
+Un teneur de marché gagne sur ceux qui échangent sans information et perd contre ceux qui en ont. Il ne peut pas les
+distinguer, donc il élargit ses prix pour tous. C'est la **sélection adverse**. Dans le modèle de
+**Glosten-Milgrom**, chaque ordre modifie son opinion, et le prix finit par révéler l'information.
+
+- **À lire :** `microstructure/adverse_selection.py`.
+- **Exercice :** avec 25 % de traders informés et une valeur de 90 ou 110, quel est l'écart de départ ? Réponse : 5.
+
 ## Pour l'expliquer en entretien
 
 > « J'ai testé 292 stratégies sur 18 ans de données. Une par une, 97 semblaient significatives. Après correction pour
 > le nombre d'essais, il n'en restait aucune, et la meilleure d'avant 2018 est passée d'un Sharpe de 1,0 à 0,2. »
+
+> « J'ai aussi montré qu'un modèle mal évalué trouve du talent dans des prix aléatoires, avec un score de 0,37. Testé sur
+> des périodes qu'il n'a pas vues, il retombe à 0,01. »
 
 Sache justifier trois choix : pourquoi le Deflated Sharpe plutôt qu'un simple test t, pourquoi exécuter au lendemain
 du signal, et pourquoi la liste des 30 ETF crée elle-même un biais.
