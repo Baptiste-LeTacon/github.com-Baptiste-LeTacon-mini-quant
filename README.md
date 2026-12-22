@@ -1,9 +1,65 @@
 # mini-quant
 
-A small, readable **event-driven backtester** in Python with three classic strategies,
-built as a learning project.
+**A quant research lab in Python that asks the question most backtests avoid: was it skill, or luck?**
 
 [![CI](https://github.com/Baptiste-LeTacon/github.com-Baptiste-LeTacon-mini-quant/actions/workflows/ci.yml/badge.svg)](https://github.com/Baptiste-LeTacon/github.com-Baptiste-LeTacon-mini-quant/actions/workflows/ci.yml)
+
+It backtests 292 strategies on 18 years of real ETF prices, then puts them through the statistics
+designed to catch false discoveries. Around that core: option pricing, portfolio construction,
+risk models and market microstructure, written from the papers with numpy and scipy.
+
+**[Open the interactive report (French)](docs/index.html)**: download the file and open it in a browser.
+
+[![Report: each point is one strategy, before and after 2018](docs/img/report.png)](docs/index.html)
+
+## What the lab found
+
+| Question | Answer on real data |
+|---|---|
+| How many of the 292 strategies look significant one by one (5% level)? | **97** |
+| How many are left after correcting for the 292 attempts (Holm, Benjamini-Hochberg)? | **0** |
+| The best strategy of 2008-2017 had a Sharpe of 1.01. What did it do after? | **0.19**, against 0.52 for equal weights |
+| Best strategy of the full period: is its Sharpe of 0.77 convincing? | Deflated Sharpe **76%**, below the usual 95% |
+| Do risk parity, HRP or Markowitz beat equal weights? | Not significantly, but drawdowns fall from -31% to about -20% |
+| Can one model fit the whole SPY volatility surface? | Heston: 200 options, 8 expiries, **0.39 vol point** error |
+| Does a 99% VaR hold on SPY? | Gaussian fails (74 breaches for 39 expected); GARCH-filtered has the right count but still clusters a little |
+
+Failing these tests does not prove that a strategy is worthless. It means that this data cannot tell it
+apart from luck. Sharpe ratios are measured above T-bills and after costs.
+
+## The zones
+
+| Package | What is inside | Papers |
+|---|---|---|
+| `validation/` | Deflated Sharpe, probability of backtest overfitting, stationary bootstrap, SPA test, purged CV | Bailey & Lopez de Prado, Hansen, Politis & Romano |
+| `factors/` | Momentum, residual momentum, low volatility, trend, reversal; the 292-strategy zoo; IC and factor regressions | Moskowitz, Ooi & Pedersen |
+| `fast/` | Vectorised engine, tested for exact agreement with the event-driven one, 45 to 80 times faster | |
+| `options/` | Black-Scholes and Greeks, binomial trees, Monte Carlo with variance reduction, Longstaff-Schwartz, Heston calibration | Heston, Andersen, Longstaff & Schwartz |
+| `portfolio/` | Ledoit-Wolf, Markowitz, risk parity, HRP, Black-Litterman | Ledoit & Wolf, Lopez de Prado |
+| `risk/` | VaR and expected shortfall, GARCH(1,1), Kupiec and Christoffersen tests, drawdowns | Christoffersen, Barone-Adesi |
+| `microstructure/` | Limit order book, zero-intelligence flow, Hawkes processes, market making, optimal execution | Avellaneda & Stoikov, Almgren & Chriss |
+
+More than 400 tests check the code against closed forms, published tables, brute-force versions and simulations
+with a known answer.
+
+New to these ideas? Read the [learning guide in French](docs/GUIDE.fr.md).
+
+## Reproduce the study
+
+```bash
+pip install -e ".[dev]"
+python studies/run_lab.py        # downloads prices, writes studies/results/lab.json
+python studies/build_report.py   # writes docs/index.html
+```
+
+The option study uses the live SPY chain, so its numbers change from day to day. The others use fixed dates,
+although Yahoo may revise its adjusted prices.
+
+---
+
+# The event-driven backtester
+
+The starting point of the project, and still the reference the fast engine is tested against.
 
 ## Quick start
 
@@ -99,9 +155,12 @@ These are backtests, not predictions: a strategy that worked on 2010–2024 can 
 - [x] Metrics: Sharpe, max drawdown, CAGR, turnover
 - [x] Walk-forward testing
 - [x] Charts, tests and CI
-- [ ] Portfolio optimization (Markowitz, risk parity)
-- [ ] Factor model
-- [ ] Option pricing (Black-Scholes, Monte Carlo)
+- [x] Portfolio optimization (Markowitz, risk parity, HRP, Black-Litterman)
+- [x] Factor model
+- [x] Option pricing (Black-Scholes, Monte Carlo, Heston)
+- [x] Overfitting tests, risk models, market microstructure
+- [ ] Machine learning signals, judged with the purged cross-validation
+- [ ] Informed traders in the market-making simulation
 
 ## License
 
