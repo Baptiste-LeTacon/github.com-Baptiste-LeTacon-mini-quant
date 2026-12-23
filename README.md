@@ -8,7 +8,7 @@ It backtests 292 strategies on 18 years of real ETF prices, then puts them throu
 designed to catch false discoveries. Around that core: option pricing, portfolio construction,
 risk models and market microstructure, written from the papers with numpy and scipy.
 
-**[Open the interactive report (French)](docs/index.html)**: download the file and open it in a browser.
+**[Open the interactive report](docs/index.html)**: download the file and open it in a browser.
 
 [![Report: each point is one strategy, before and after 2018](docs/img/report.png)](docs/index.html)
 
@@ -45,7 +45,7 @@ apart from luck. Sharpe ratios are measured above T-bills and after costs.
 More than 400 tests check the code against closed forms, published tables, brute-force versions and simulations
 with a known answer.
 
-New to these ideas? Read the [learning guide in French](docs/GUIDE.fr.md).
+New to these ideas? Read the [learning guide](docs/GUIDE.md).
 
 ## Reproduce the study
 
