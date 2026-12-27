@@ -145,6 +145,27 @@ def minimum_track_record_length(
     return float(1.0 + m.variance_factor * (stats.norm.ppf(confidence) / gap) ** 2)
 
 
+def smallest_detectable_sharpe(
+    n_obs: int, n_trials: int = 1, level: float = 0.05, power: float = 0.5
+) -> float:
+    """True Sharpe (per period) that a study finds with probability ``power``.
+
+    "Nothing survived the correction" only means something if a good strategy could have
+    survived. After Bonferroni, or the first step of Holm, the best of N strategies needs
+    a one-sided p-value below level / N::
+
+        SR = (Phi^-1(1 - level / N) + Phi^-1(power)) / sqrt(n)
+
+    With ``power=0.5`` this is also the *measured* Sharpe needed to pass. The error bar is
+    the one of a small Sharpe ratio on independent returns, 1 / sqrt(n).
+    """
+    if n_obs < 2 or n_trials < 1:
+        raise ValueError("n_obs must be at least 2 and n_trials at least 1")
+    if not (0.0 < level < 1.0 and 0.0 < power < 1.0):
+        raise ValueError("level and power must be in (0, 1)")
+    return float((stats.norm.isf(level / n_trials) + stats.norm.ppf(power)) / np.sqrt(n_obs))
+
+
 def expected_max_sharpe(n_trials: float, var_of_trial_sharpes_per_period: float) -> float:
     """Sharpe ratio (per period) that the best of N skill-less strategies shows on average.
 

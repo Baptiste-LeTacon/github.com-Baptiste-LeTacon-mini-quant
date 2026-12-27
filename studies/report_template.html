@@ -61,6 +61,7 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--pink)}
 <div class="row"><button id="again">Roll the dice again</button></div>
 <p id="lucktext"></p>
 <p>The <b>Deflated Sharpe Ratio</b> compares a strategy with this champion of luck, not with zero. That is the test our 292 strategies had to face.</p>
+<p id="powertext"></p>
 </div><div><svg id="luck" role="img" aria-label="Simulation of random strategies"></svg></div></div></section>
 
 <section><div class="in two"><div>
@@ -212,6 +213,8 @@ $('mmtext').innerHTML=`A market maker buys and sells continuously, and earns the
 onDraw(()=>{const e=MI.edges,m=e.slice(1).map((v,i)=>(v+e[i])/2),n=20000,f=frame('mm',-10,130,0,.28,{yt:[0,.1,.2],yf:v=>pc(v,0),xt:[0,25,50,75,100,125],xf:v=>v,xl:'Profit per session'}),ar=(h,c)=>{const p=path(m.filter(v=>v>=-10&&v<=130),h.filter((_,i)=>m[i]>=-10&&m[i]<=130).map(v=>v/n),f);return`<path d="${p}L${f.X(130)} ${f.Y(0)}L${f.X(-10)} ${f.Y(0)}Z" fill="${c}" opacity=".25"/>`+line(p,c)};
  f.s.innerHTML=f.h+`<text x="${f.L}" y="10">Share of sessions</text>`+ar(MS.hist,C.b)+ar(MI.hist,C.r);hover(f,m.filter(v=>v>=-10&&v<=130),i=>{const k=m.findIndex(v=>v>=-10)+i;return`Profit from ${e[k]} to ${e[k+1]}<br>Avellaneda-Stoikov: ${pc(MI.hist[k]/n)}<br>Naive: ${pc(MS.hist[k]/n)}`})});
 
+const PW=Z.power,AM=Z.against_market;
+$('powertext').innerHTML=`The test is demanding: with this much data and 292 trials, a strategy needs a measured Sharpe of about <b>${nf(PW.needed_all)}</b> to pass. The best one has ${nf(F.best_sharpe)}. A true Sharpe of ${nf(PW.true_all_80)} would be found 80% of the time, so an ordinary good strategy could be missed. Of the ${F.naive_significant} that beat cash one by one, ${PW.naive_long_only} only buy, and mostly follow the market. Against simply holding the 30 ETFs, <b>${AM.naive_significant}</b> look good, when luck alone would give about ${nf(.05*F.n_trials,0)}.`;
 $('tests').innerHTML='<tr><th>Test<th>Full period<th>Before 2018</tr>'+[['Trials',s=>s.n_trials],['Independent trials (estimate)',s=>nf(s.effective_trials,0)],['Significant one by one (5%)',s=>s.naive_significant],['After Benjamini-Hochberg',s=>s.bh_significant],['After Holm',s=>s.holm_significant],['Best Sharpe',s=>nf(s.best_sharpe)],['Luck threshold (independent trials)',s=>nf(s.luck_bar)],['Luck threshold (292 trials)',s=>nf(s.luck_bar_strict)],['Deflated Sharpe',s=>pc(s.dsr)],['Deflated Sharpe (292 trials)',s=>pc(s.dsr_strict)],['Probability of backtest overfitting (PBO)',s=>pc(s.pbo)],['SPA against cash (p)',s=>nf(s.spa_vs_cash,3)],['SPA against equal weights (p)',s=>nf(s.spa_vs_benchmark,3)]].map(([n,g])=>`<tr><td>${n}<td>${g(F)}<td>${g(Z.train)}</tr>`).join('');
 // Machine learning
 const ML=D.ml,LK=[['Ridge regression',ML.leakage.ridge],['Cautious boosting',ML.leakage.boosting],['Unrestrained boosting',ML.leakage.big_boosting],['The same, on pure noise',ML.leakage_noise]];

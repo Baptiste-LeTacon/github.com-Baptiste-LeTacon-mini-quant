@@ -17,6 +17,7 @@ from mini_quant.validation import (
     probabilistic_sharpe_ratio,
     sharpe_moments,
     sharpe_standard_error,
+    smallest_detectable_sharpe,
 )
 
 
@@ -182,3 +183,26 @@ def test_bad_inputs():
         deflate_best_trial(np.array([[0.1, np.nan], [0.2, 0.1], [0.3, 0.2]]))
     with pytest.raises(ValueError):
         deflate_best_trial(np.array([[0.1], [0.2], [0.0]]), n_trials=10)
+
+
+# ------------------------------------------------------ smallest detectable Sharpe
+
+
+def test_detectable_sharpe_of_one_trial_is_the_critical_value():
+    assert smallest_detectable_sharpe(2500) == pytest.approx(1.6448536 / 50)
+
+
+def test_detectable_sharpe_is_found_as_often_as_promised():
+    # 50 strategies, one with skill: Bonferroni must find it 80% of the time.
+    n, trials, runs = 400, 50, 4000
+    true = smallest_detectable_sharpe(n, trials, power=0.8)
+    x = np.random.default_rng(0).normal(true, 1.0, size=(runs, n))
+    t = x.mean(axis=1) / x.std(axis=1, ddof=1) * np.sqrt(n)
+    assert (t > stats.norm.isf(0.05 / trials)).mean() == pytest.approx(0.8, abs=0.03)
+
+
+def test_detectable_sharpe_rejects_impossible_inputs():
+    with pytest.raises(ValueError):
+        smallest_detectable_sharpe(100, 0)
+    with pytest.raises(ValueError):
+        smallest_detectable_sharpe(100, power=1.0)
