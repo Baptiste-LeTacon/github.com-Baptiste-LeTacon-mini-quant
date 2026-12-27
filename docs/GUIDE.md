@@ -18,7 +18,10 @@ If you test 100 worthless strategies, the best one will sit about 2.5 standard e
 **Deflated Sharpe** therefore compares your strategy with that champion of luck. The **PBO** asks another question:
 does the strategy chosen on one half of the data end up in the bottom half of the ranking on the other?
 
-- **Read:** `expected_max_sharpe`, then `validation/pbo.py`.
+The correction has a price: it also hides good strategies. With 292 attempts and 18 years, only a true Sharpe of
+about 1 has an 80% chance of being found. "Nothing survived" is therefore not "nothing works".
+
+- **Read:** `expected_max_sharpe` and `smallest_detectable_sharpe`, then `validation/pbo.py`.
 - **Exercise:** generate 200 series of random returns and pass them to `deflate_best_trial`. Compare `psr` and `dsr`.
 
 ## 3. A backtest that is fast, but checked
@@ -92,6 +95,9 @@ model, each order changes its opinion, and the price ends up revealing the infor
 
 > "I tested 292 strategies on 18 years of data. One by one, 97 looked significant. After correcting for the number
 > of trials, none were left, and the best one from before 2018 went from a Sharpe of 1.0 to 0.2."
+
+> "Of those 97, 96 were long-only, so I also compared them with simply holding the 30 ETFs. Then 17 look good, when
+> luck alone gives about 15. And I know the limit: my test needs a Sharpe of 0.84 to pass, so it can miss a good one."
 
 > "I also showed that a badly evaluated model finds skill in random prices, with a score of 0.37. Tested on periods
 > it has not seen, it falls back to 0.01."

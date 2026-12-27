@@ -18,6 +18,7 @@ risk models and market microstructure, written from the papers with numpy and sc
 |---|---|
 | How many of the 292 strategies look significant one by one (5% level)? | **97** |
 | How many are left after correcting for the 292 attempts (Holm, Benjamini-Hochberg)? | **0** |
+| How many beat simply holding the 30 ETFs, one by one? | **17**, about what luck alone gives (15). After correction: **0** |
 | The best strategy of 2008-2017 had a Sharpe of 1.01. What did it do after? | **0.19**, against 0.52 for equal weights |
 | Best strategy of the full period: is its Sharpe of 0.77 convincing? | Deflated Sharpe **76%**, below the usual 95% |
 | Do risk parity, HRP or Markowitz beat equal weights? | Not significantly, but drawdowns fall from -31% to about -20% |
@@ -28,6 +29,12 @@ risk models and market microstructure, written from the papers with numpy and sc
 
 Failing these tests does not prove that a strategy is worthless. It means that this data cannot tell it
 apart from luck. Sharpe ratios are measured above T-bills and after costs.
+
+**What "0 out of 292" can and cannot say.** With 18 years of data and 292 attempts, a strategy needs a
+measured Sharpe of about 0.84 to pass Holm. The best one has 0.77. Only a true Sharpe near 1.03 would be
+found 80% of the time, so a good but ordinary strategy would most likely be missed. And of the 97 that look
+significant one by one, 96 only buy: against cash, they are mostly paid for the rise of the market. That is
+why the third row compares them with equal weights. Both checks were added after the first results.
 
 ## The zones
 

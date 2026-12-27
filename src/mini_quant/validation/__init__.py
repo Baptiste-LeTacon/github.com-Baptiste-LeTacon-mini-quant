@@ -34,6 +34,7 @@ from mini_quant.validation.sharpe_stats import (
     probabilistic_sharpe_ratio,
     sharpe_moments,
     sharpe_standard_error,
+    smallest_detectable_sharpe,
 )
 
 __all__ = [
@@ -63,6 +64,7 @@ __all__ = [
     "reality_check",
     "sharpe_moments",
     "sharpe_standard_error",
+    "smallest_detectable_sharpe",
     "spa_test",
     "stationary_bootstrap_indices",
 ]

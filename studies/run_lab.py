@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from mini_quant import metrics
 from mini_quant.backtest import BacktestConfig
@@ -66,6 +67,7 @@ from mini_quant.validation import (
     holm,
     probabilistic_sharpe_ratio,
     probability_of_backtest_overfitting,
+    smallest_detectable_sharpe,
     spa_test,
 )
 
@@ -176,6 +178,35 @@ def zoo_study() -> dict:
             "betas": {k: round(float(v), 3) for k, v in r.betas.items()},
         }
 
+    def against_market() -> dict:
+        """Beating cash is easy when markets rise. What is left beyond holding all 30 ETFs?"""
+        fits = {name: factor_regression(returns[name], benchmark) for name in returns}
+        t = pd.Series({name: fit.alpha_t for name, fit in fits.items()})
+        p = pd.Series(stats.norm.sf(t), index=t.index)
+        best = p.idxmin()
+        return {
+            "naive_significant": int((p < 0.05).sum()),
+            "bh_significant": int((benjamini_hochberg(p) < 0.05).sum()),
+            "holm_significant": int((holm(p) < 0.05).sum()),
+            "best": str(best),
+            "best_alpha": fits[best].alpha,
+            "best_alpha_t": float(t[best]),
+            "best_holm_p": float(holm(p).min()),
+        }
+
+    # Added after the first results were known: what could this study have seen at all?
+    cash_p = pd.Series({n: 1.0 - probabilistic_sharpe_ratio(returns[n]) for n in returns})
+    size = returns.shape
+    power = {
+        "needed_one": smallest_detectable_sharpe(size[0]) * ANNUAL,
+        "needed_all": smallest_detectable_sharpe(*size) * ANNUAL,
+        "true_all_80": smallest_detectable_sharpe(*size, power=0.8) * ANNUAL,
+        "naive_long_only": int((cash_p[~meta["long_short"]] < 0.05).sum()),
+        "naive_long_short": int((cash_p[meta["long_short"]] < 0.05).sum()),
+        "n_long_only": int((~meta["long_short"]).sum()),
+        "n_long_short": int(meta["long_short"].sum()),
+    }
+
     top10 = s_train.nlargest(10).index
     full = judge(returns)
     return {
@@ -183,6 +214,8 @@ def zoo_study() -> dict:
         "split": SPLIT,
         "full": full,
         "train": judge(train),
+        "power": power,
+        "against_market": against_market(),
         "chosen": chosen,
         "chosen_train": float(s_train[chosen]),
         "chosen_test": float(s_test[chosen]),
